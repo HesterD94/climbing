@@ -3,6 +3,39 @@
 A personal climbing log and public, read-only dashboard. The site is static and
 hosted with GitHub Pages; send data is stored in your own Supabase project.
 
+## Features
+
+- Sign in to the admin dashboard with Supabase Auth.
+- Add, edit, and delete sends in your private Supabase table.
+- View a public, read-only dashboard and send log.
+- Import sends from CSV, including indoor/outdoor environment.
+- Filter the send log and its filtered grade pyramid by ascent type, climbing
+  style, environment, and year. The search also supports free-text terms,
+  quoted phrases, `OR`, exclusions with `-`, and grade searches such as
+  `grade:7a` or `grade:>=7a`.
+- View summary tiles for valid sends, current level, hardest recent send,
+  yearly goal progress, and logged sends graded 7a or harder.
+- Set a yearly target for sends graded 7a or harder.
+- View progression, valid-sends-by-grade, and grade-pyramid charts.
+
+### Scoring and dashboard calculations
+
+- Supported French grades run from 5a through 9c+, with six grade steps per
+  number grade. The base score is `500 + (grade index × 100 / 6)`, starting
+  with 5a at index zero.
+- Redpoint (`RP`) gets the base score; flash (`FL`) adds 10 points; on-sight
+  (`OS`) adds 15 points.
+- A send is valid for 180 days. Current level is the mean score of the top ten
+  valid sends.
+- The yearly goal counts sends graded 7a or harder in the current calendar
+  year. The all-time hard-send count and the main grade pyramid also use 7a or
+  harder.
+- The main grade pyramid splits sends by ascent type and climbing style. When a
+  send-log search or filter is active, a filtered pyramid shows matching sends
+  and expands its grade axis by one grade on either side where possible.
+- Send-log filters affect the send log and filtered pyramid, not the headline
+  tiles or main charts.
+
 ## Quick start
 
 You need a GitHub account and a Supabase account. This setup creates a new,
@@ -67,11 +100,12 @@ gym_crag,sent_on,route,grade,ascent_type,style,environment
 ```
 
 - `sent_on`: `YYYY-MM-DD`
-- `ascent_type`: `RP`, `FL`, or `OS`
-- `style`: `TR` or `LD`
-- `environment`: `indoor` or `outdoor`
+- `grade`: French climbing grade from 5a through 9c+
+- `ascent_type`: `RP` (redpoint), `FL` (flash), or `OS` (on-sight)
+- `style`: `TR` (top rope) or `LD` (lead)
+- `environment`: `indoor` for gym routes or `outdoor` for natural rock
+- `gym_crag`: gym or crag name
 
-The environment is `indoor` for gym routes and `outdoor` for natural rock.
 Leave `route` blank if you do not know the route name.
 
 ## Public data and privacy
@@ -95,10 +129,3 @@ Supabase and should not be added to this repository.
   successfully in this project's SQL Editor.
 - **CSV import rejected:** use the provided template, keep the exact headers,
   use the listed values, and use ISO dates (`YYYY-MM-DD`).
-
-## Existing databases
-
-This starter is designed for a new Supabase project. Do not run
-`supabase-schema.sql` over an existing sends table. Existing installations need
-a migration tailored to their current schema and data; classify existing
-locations deliberately rather than assuming they are all gyms or crags.
