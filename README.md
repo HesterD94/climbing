@@ -100,6 +100,17 @@ address `https://[username].github.io/climbing/`, name your repository
    allowed redirect URL to your dashboard address, for example
    `https://[username].github.io/climbing/`.
 
+### Local development with Live Server in VS Code
+
+1. In `assets/config.local.js`, replace the placeholders with your Supabase
+   Project URL and publishable key (or legacy anon key).
+2. Open `index.html` or `admin.html` with Live Server and reload the page.
+
+`assets/config.local.js` is git-ignored, so these local settings are not
+committed. The Pages workflow creates an empty local-override file for
+deployment, while generating `assets/config.js` from the repository Actions
+secrets. Never use a `service_role` key in browser code.
+
 ### 3. Deploy and import sends
 
 Push to `main` or run the workflow manually from **Actions**. After deployment,

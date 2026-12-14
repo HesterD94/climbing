@@ -26,8 +26,9 @@
     <!-- Setup notice shown when Supabase connection settings are missing. -->
     <section id="setup" class="notice hidden">
       <strong>Setup needed.</strong>
-      Add your Supabase URL and publishable key in
-      <code>assets/config.js</code>, then deploy this folder.
+      For local development, add your Supabase URL and publishable key in
+      <code>assets/config.local.js</code>. For deployment, configure the
+      repository Actions secrets.
     </section>
 
     <!-- Sign-in form used by the private dashboard. -->
@@ -317,8 +318,9 @@
   window.CLIMBING_READ_ONLY = true;
 </script>
 
-<!-- Load local Supabase settings, then initialise the dashboard application. -->
+<!-- Load deployed settings, then local overrides, before initialising the app. -->
 <script src="assets/config.js"></script>
+<script src="assets/config.local.js"></script>
 <script src="assets/app.js"></script>
 
 </body>

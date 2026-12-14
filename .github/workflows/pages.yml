@@ -42,6 +42,10 @@ jobs:
             "assets/config.js",
             `window.CLIMBING_CONFIG = ${JSON.stringify(config, null, 2)};\n`
           );
+          fs.writeFileSync(
+            "assets/config.local.js",
+            "// No local override in the deployed site.\n"
+          );
           NODE
 
       - name: Setup Pages
