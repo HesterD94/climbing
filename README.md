@@ -81,7 +81,7 @@ address `https://[username].github.io/climbing/`, name your repository
    existing database, follow the migration instructions below instead.
 3. In **Authentication → Users**, create an account. Disable public sign-ups
    after creating the account if the tracker is for personal use.
-4. In **Project Settings → API**, copy the Project URL and the publishable key
+4. In **Project Settings → API**, copy the Project URL (without "/rest/v1/") and the publishable key
    (or legacy anon key). Never use a `service_role` key in browser code.
 5. In your GitHub repository, open **Settings → Secrets and variables →
    Actions** and add these repository secrets:
@@ -99,8 +99,8 @@ address `https://[username].github.io/climbing/`, name your repository
 ### 3. Deploy and import sends
 
 Push to `main` or run the workflow manually from **Actions**. After deployment,
-open the dashboard URL and `/admin.html` and sign in. Download the CSV template
-from the admin page to import historic sends. The required columns are:
+open the dashboard URL and `/admin.html` and sign in. Start adding sends using the form by clicking "Add Send". Or download the CSV template
+from the admin page and upload to import historic sends in bulk. The required columns are:
 
 ```text
 gym_crag,sent_on,route,grade,ascent_type,style,environment
@@ -140,37 +140,39 @@ schema.
 
 If you already have a climbing tracker database that does not have the yearly goal tracking:
 
-    create table if not exists public.yearly_goals (
-      user_id uuid not null default auth.uid()
-        references auth.users(id) on delete cascade,
-      year integer not null check (year >= 2000),
-      target integer not null check (target > 0),
-      primary key (user_id, year)
-    );
+```sql
+create table if not exists public.yearly_goals (
+  user_id uuid not null default auth.uid()
+    references auth.users(id) on delete cascade,
+  year integer not null check (year >= 2000),
+  target integer not null check (target > 0),
+  primary key (user_id, year)
+);
 
-    alter table public.yearly_goals enable row level security;
+alter table public.yearly_goals enable row level security;
 
-    create policy "Users can view their own yearly goals"
-    on public.yearly_goals for select to authenticated
-    using ((select auth.uid()) = user_id);
+create policy "Users can view their own yearly goals"
+on public.yearly_goals for select to authenticated
+using ((select auth.uid()) = user_id);
 
-    create policy "Users can add their own yearly goals"
-    on public.yearly_goals for insert to authenticated
-    with check ((select auth.uid()) = user_id);
+create policy "Users can add their own yearly goals"
+  on public.yearly_goals for insert to authenticated
+  with check ((select auth.uid()) = user_id);
 
-    create policy "Users can update their own yearly goals"
-    on public.yearly_goals for update to authenticated
-    using ((select auth.uid()) = user_id)
-    with check ((select auth.uid()) = user_id);
+create policy "Users can update their own yearly goals"
+  on public.yearly_goals for update to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
-    grant select, insert, update on table public.yearly_goals to authenticated;
+grant select, insert, update on table public.yearly_goals to authenticated;
 
-    create or replace view public.public_yearly_goals as
-    select year, target
-    from public.yearly_goals;
+create or replace view public.public_yearly_goals as
+select year, target
+from public.yearly_goals;
 
-    grant select on public.public_yearly_goals to anon, authenticated;
-    grant usage on schema public to anon, authenticated;
+grant select on public.public_yearly_goals to anon, authenticated;
+grant usage on schema public to anon, authenticated;
+```
 
 If an existing tracker database does not have the `environment` column, update
 `supabase-environment-migration.sql` with the correct indoor/outdoor
