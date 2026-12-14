@@ -121,15 +121,6 @@ Do not use it for data you want to keep private. The public view does not expose
 the associated Supabase user ID. Your email and password are managed by
 Supabase and should not be added to this repository.
 
-## Updating an existing database
-
-For an existing tracker database that does not yet have the `environment`
-column, update the exact gym/crag names in
-`supabase-environment-migration.sql` before running it. It labels those
-locations as indoor and other existing locations as outdoor, then updates the
-public sends view. Do not run `supabase-schema.sql` as an update on an existing
-database.
-
 ## Troubleshooting
 
 - **“Setup needed” message:** check that `assets/config.js` contains your
