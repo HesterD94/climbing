@@ -1116,8 +1116,8 @@ function renderTable() {
           {
             label: "FL + OS top-five score",
             data: progressionByDate.map(point => point.flashScore),
-            borderColor: "#B04A8F",
-            backgroundColor: "#B04A8F20",
+            borderColor: "#d6b00a",
+            backgroundColor: "#d6b00a20",
             borderDash: [6, 4],
             tension: 0.25,
             pointRadius: 4,
@@ -1127,8 +1127,8 @@ function renderTable() {
           {
             label: "Average projecting grade",
             data: projectScoresForChart,
-            borderColor: "#C47A00",
-            backgroundColor: "#C47A0020",
+            borderColor: "#B04A8F",
+            backgroundColor: "#B04A8F20",
             borderDash: [3, 3],
             stepped: true,
             spanGaps: false,
