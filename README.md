@@ -4,6 +4,8 @@ This repository contains a sport-climbing progression dashboard built with HTML,
 CSS, JavaScript, and Supabase. The dashboard is publicly readable; authenticated
 users can manage their sends and projects in their own Supabase database.
 
+Original GitHub repository: [LJGroot/climbing-dashboard](https://github.com/LJGroot/climbing-dashboard).
+
 ## Features
 
 - Sign-in screen using Supabase Auth.
