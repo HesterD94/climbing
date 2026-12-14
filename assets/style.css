@@ -4,7 +4,7 @@ body {
   margin: 0;
   color: #1d2730;
   background: #f6f7f5;
-  font: 16px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 14px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 header {
@@ -339,7 +339,7 @@ button.danger:hover { background: #7e1d1a; }
   display: flex;
   justify-content: space-between;
   color: #52616a;
-  font-size: .75rem;
+  font-size: .7rem;
 }
 
 .filter-options input[type="checkbox"] {
