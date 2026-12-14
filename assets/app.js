@@ -73,9 +73,9 @@
 
   /* Chart labels and colours for each ascent result. */
   const ascentTypes = [
-    { key: "RP", label: "RP", color: "#0072B2" },
+    { key: "RP", label: "RP", color: "#3696C7" },
     { key: "FL", label: "FL", color: "#d6b00a" },
-    { key: "OS", label: "OS", color: "#009E73" }
+    { key: "OS", label: "OS", color: "#7651A8" }
   ];
 
   /* Rope-style labels used to split chart datasets. */
