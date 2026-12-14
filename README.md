@@ -1,145 +1,187 @@
-# Climbing Progression Dashboard
+# Climbing progression tracker
 
-A personal climbing log and public, read-only dashboard. The site is static and
-hosted with GitHub Pages; send data is stored in your own Supabase project.
+This repository contains a sport-climbing progression dashboard built with HTML,
+CSS, JavaScript, and Supabase. The dashboard is publicly readable; authenticated
+users can manage their sends and projects in their own Supabase database.
 
 ## Features
 
-- Sign in to the admin dashboard with Supabase Auth.
-- Add, edit, and delete sends in your private Supabase table.
-- View a public, read-only dashboard and send log.
-- Import sends from CSV, including indoor/outdoor environment.
-- Filter the send log and its filtered grade pyramid by multiple ascent types,
-  climbing styles, environments, and years, plus an inclusive grade range.
-  Search supports free-text terms, quoted phrases, `AND`, `OR`, and exclusions
-  with `-`; use `crag:` or `route:` to limit a search term to one field.
-- View summary tiles for valid sends, current level, hardest recent send,
-  its numeric score, yearly goal progress, and logged sends graded 7a or harder.
-- Set a yearly target for sends graded 7a or harder.
-- View an overall progression line and a flash/on-sight progression line,
-  valid-sends-by-grade chart, and a grade pyramid that updates with send-log
-  filters.
-- Use a responsive send log that is readable on mobile screens.
+- Sign-in screen using Supabase Auth.
+- Private cloud database.
+- Add and edit sends.
+- Record whether each send was indoors or outdoors.
+- Delete sends from the admin edit form after confirmation.
+- CSV import.
+- Send-log filters support multiple selections for ascent type, style, environment,
+  and year, plus an inclusive minimum/maximum grade range.
+- Send-log search supports route and crag terms, quoted phrases, `AND`, `OR`, and
+  exclusions with `-`; grade filtering is handled by the grade-range dropdown.
+- Dashboard with
+  - highlight tiles:
+    - number of valid sends, current level, average projecting grade,
+      hardest send, yearly goal
+  - Progress chart comparing the overall top-ten score, flash/onsight-only score,
+    and average grade of active projects
+  - Valid-sends-by-grade chart with an x-axis spanning the lowest to highest valid send grade, without extra grade padding
+  - Interactive table with logged sends
+  - Grade pyramid above the send log, with active projects shown as grey
+    crosshatched segments in the same bars as matching sends, active filters listed, and a y-axis
+    spanning the grade range of matching entries
+- Project log below the send log, with active projects kept separate from sends.
+  Admin users can add, edit, and delete projects, abandon them, or promote them to sends by
+  entering the send date, ascent type, and climbing style. Abandoned and promoted projects are
+  retained privately; only active projects appear on the public dashboard. The
+  average projecting grade tile uses the mean base score of active projects
+  without ascent-type or lead-style bonuses. The chart backfills current active
+  projects at their recorded start dates using their current grades; later
+  grade edits update the history retroactively from that project's start date.
+  Projects already abandoned or promoted are excluded from the initial backfill.
+- Score logic for sent routes:
+  - Based on French grading system
+    - base number grade (1 - 9)
+      - open ended scale but no routes graded higher than 9 currently exist.
+    - letter (a, b, c) and + symbol modifiers
+      - total of 3 × 2 = 6 increments per base grade
+  - Lower limit 5a, upper limit 9c+
+    - grades indexed with 5a as starting point (0)
+  - 500 + index × (100 ÷ 6)
+    - examples
+      - 6a+ → 500 + 7 × (100 ÷ 6) = 616.67
+      - 7b  → 500 + 14 × (100 ÷ 6) = 733.33
+  - RP = base grade value
+  - FL = base grade value plus 5
+  - OS = base grade value plus 10
+  - Lead style (LD) adds 5 points; top-rope style (TR) adds no style bonus
+  - Combined ascent-type and style bonuses max out at 15, less than one
+    French-grade step (about 16.67 points)
+  - Valid sends are those from the previous 180 days.
+  - Current climbing level is based on the top 10 valid sends; unused slots
+    are filled with the 5a baseline score (500), not zero.
+  - The flash/onsight chart line uses only flash (FL) and on-sight (OS) sends;
+    it uses the top 5 valid sends, with unused slots filled by the 5a baseline.
 
-### Scoring and dashboard calculations
+## Setup
 
-- Supported French grades run from 5a through 9c+, with six grade steps per
-  number grade. The base score is `500 + (grade index × 100 / 6)`, starting
-  with 5a at index zero.
-- Redpoint (`RP`) gets the base score; flash (`FL`) adds 10 points; on-sight
-  (`OS`) adds 15 points.
-- A send is valid for 180 days. Current level is the mean score of the top ten
-  valid sends; missing slots are filled with the 5a baseline score (500).
-- The flash/on-sight progression line uses the top five valid `FL` and `OS`
-  sends, also filling missing slots with the 5a baseline.
-- The yearly goal counts sends graded 7a or harder in the current calendar
-  year. The all-time hard-send count and the main grade pyramid also use 7a or
-  harder.
-- The grade pyramid splits sends by ascent type and climbing style. It reflects
-  the current send-log search and filters, and its grade axis spans the
-  recognised grades in the matching sends.
-- Send-log filters affect the send log and filtered pyramid, not the headline
-  tiles or progression and valid-sends charts.
+Each installation needs its own GitHub Pages repository and Supabase project.
+Do not connect a fork to another user's Supabase project.
 
-## Quick start
+### 1. Create your repository
 
-You need a GitHub account and a Supabase account. This setup creates a new,
-separate Supabase database for your dashboard.
-
-### 1. Create your GitHub repository
-
-Create an empty GitHub repository for the dashboard. For free GitHub Pages and
-easy sharing, make it public. Do not initialize it with a README or other files.
-To make it available as a template for others later, enable
-**Settings → General → Template repository** after the files have been pushed.
-
-This local folder already has an initial commit. From this folder, connect it
-to the empty GitHub repository and push:
-
-```sh
-git remote add origin https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git
-git push -u origin main
-```
-
-The included GitHub Actions workflow deploys the site on pushes to `main`.
-In the new repository, open **Settings → Pages** and set the build and
-deployment source to **GitHub Actions**.
-
-The dashboard URL is usually
-`https://YOUR-USERNAME.github.io/YOUR-REPOSITORY/`. For a repository named
-`YOUR-USERNAME.github.io`, it is `https://YOUR-USERNAME.github.io/`.
+Use the **Fork** button (not **Use this template**) to retain an upstream
+connection for syncing future updates. To use the standard project-page
+address `https://[username].github.io/climbing/`, name your repository
+`climbing`. In **Settings → Pages**, set the build and deployment source to
+**GitHub Actions**. The included workflow deploys on pushes to `main`.
 
 ### 2. Create and configure Supabase
 
 1. Create a Supabase project.
-2. In **SQL Editor**, run the entire `supabase-schema.sql` file once.
-   This is for a new project; do not rerun it as an update on an existing
-   dashboard database.
-3. In **Authentication → Users**, create your own user.
-4. Disable public email sign-ups after creating your user. Only you should be
-   able to sign in and edit your log.
-5. In **Authentication → URL Configuration**, set the Site URL to your
-   dashboard URL from step 1. Add that same URL to the allowed redirect URLs.
-6. In **Project Settings → API**, copy the Project URL and the publishable
-   key (or legacy anon key). Put them in `assets/config.js`, replacing both
-   `PASTE_...` placeholders.
+2. In **SQL Editor**, run `supabase-schema.sql` for a new database. For an
+   existing database, follow the migration instructions below instead.
+3. In **Authentication → Users**, create an account. Disable public sign-ups
+   after creating the account if the tracker is for personal use.
+4. In **Project Settings → API**, copy the Project URL and the publishable key
+   (or legacy anon key). Never use a `service_role` key in browser code.
+5. In your GitHub repository, open **Settings → Secrets and variables →
+   Actions** and add these repository secrets:
+   - `SUPABASE_URL`
+   - `SUPABASE_PUBLISHABLE_KEY`
 
-Never put a Supabase `service_role` key in this website. The publishable/anon
-key is intended for browser use; the database policies restrict editing to
-signed-in users.
+   The Pages workflow generates `assets/config.js` during deployment from
+   these values. The checked-in file contains placeholders only. Forks do not
+   inherit repository secrets; configure each fork with its own Supabase
+   project.
+6. In Supabase **Authentication → URL Configuration**, set the Site URL and
+   allowed redirect URL to your dashboard address, for example
+   `https://[username].github.io/climbing/`.
 
-### 3. Verify your deployment
+### 3. Deploy and import sends
 
-Wait for the GitHub Actions deployment to finish, then open the dashboard URL
-and `/admin.html`. The public page should load without signing in; the admin
-page should allow your Supabase user to sign in. Add a test send, confirm it
-appears in both pages, then delete it if you do not want to keep it.
-
-### 4. Import your log
-
-Use the **Download CSV template** link on the admin page, fill it in, then use
-**Import CSV**. Required headers and values:
+Push to `main` or run the workflow manually from **Actions**. After deployment,
+open the dashboard URL and `/admin.html` and sign in. Download the CSV template
+from the admin page to import historic sends. The required columns are:
 
 ```text
 gym_crag,sent_on,route,grade,ascent_type,style,environment
 ```
 
-- `sent_on`: `YYYY-MM-DD`
-- `grade`: French climbing grade from 5a through 9c+
-- `ascent_type`: `RP` (redpoint), `FL` (flash), or `OS` (on-sight)
-- `style`: `TR` (top rope) or `LD` (lead)
-- `environment`: `indoor` for gym routes or `outdoor` for natural rock
-- `gym_crag`: gym or crag name
+Use `YYYY-MM-DD` dates, French grades from 5a to 9c+, `RP`/`FL`/`OS` ascent
+types, `TR`/`LD` styles, and `indoor`/`outdoor` environments.
 
-Leave `route` blank if you do not know the route name.
+## Privacy
 
-## Public data and privacy
+Climbing data is stored in Supabase, not in this source repository. The public
+dashboard intentionally displays send details and active project details
+(gym/crag, route, grade, style, environment, and project start date) to anyone.
+It does not expose the associated user ID. The project progression chart also
+shows dated snapshots of the public active-project average and count.
+Abandoned and promoted projects are not shown publicly. Do not store data in
+the public dashboard that should remain private.
 
-The public dashboard intentionally displays every logged send's date,
-gym/crag, route, grade, ascent type, climbing style, and environment to anyone.
-Do not use it for data you want to keep private. The public view does not expose
-the associated Supabase user ID. Your email and password are managed by
-Supabase and should not be added to this repository.
+## Note on hard-send counts and grade pyramids
 
-## Updating an existing database
+The dashboard counts routes graded 7a or harder as hard sends. This threshold is used for the hard-send dashboard tiles and can be changed in `app.js`. Update the corresponding `article` elements in both `index.html` and `admin.html` if you change the threshold.
 
-For an existing tracker database that does not yet have the `environment`
-column, update the exact gym/crag names in
-`supabase-environment-migration.sql` before running it. It labels those
-locations as indoor and other existing locations as outdoor, then updates the
-public sends view. Do not run `supabase-schema.sql` as an update on an existing
-database.
+The grade pyramid above the send log reflects the current search and filters.
+Active projects appear as grey crosshatched segments in the same bars as sends,
+not as sends themselves. Filters apply to projects where the field is available;
+ascent-type filters apply only to sends. When a year filter is selected, the
+pyramid shows sends only and omits active projects.
+Its y-axis extends from the easiest recognised matching grade to the hardest,
+with no extra grade padding at either end.
 
-## Troubleshooting
+## Note on updating existing set-ups
 
-- **“Setup needed” message:** check that `assets/config.js` contains your
-  project's URL and publishable/anon key, and that the key no longer begins
-  with `PASTE`.
-- **Page not found:** check that the Pages deployment completed and that you
-  opened the URL for the correct repository.
-- **Admin sign-in or redirect trouble:** confirm the user exists in Supabase
-  and that the dashboard URL is in Supabase's URL Configuration.
-- **Database permission error:** confirm that `supabase-schema.sql` ran
-  successfully in this project's SQL Editor.
-- **CSV import rejected:** use the provided template, keep the exact headers,
-  use the listed values, and use ISO dates (`YYYY-MM-DD`).
+If you already have a climbing tracker database that does not have the yearly goal tracking:
+
+    create table if not exists public.yearly_goals (
+      user_id uuid not null default auth.uid()
+        references auth.users(id) on delete cascade,
+      year integer not null check (year >= 2000),
+      target integer not null check (target > 0),
+      primary key (user_id, year)
+    );
+
+    alter table public.yearly_goals enable row level security;
+
+    create policy "Users can view their own yearly goals"
+    on public.yearly_goals for select to authenticated
+    using ((select auth.uid()) = user_id);
+
+    create policy "Users can add their own yearly goals"
+    on public.yearly_goals for insert to authenticated
+    with check ((select auth.uid()) = user_id);
+
+    create policy "Users can update their own yearly goals"
+    on public.yearly_goals for update to authenticated
+    using ((select auth.uid()) = user_id)
+    with check ((select auth.uid()) = user_id);
+
+    grant select, insert, update on table public.yearly_goals to authenticated;
+
+    create or replace view public.public_yearly_goals as
+    select year, target
+    from public.yearly_goals;
+
+    grant select on public.public_yearly_goals to anon, authenticated;
+    grant usage on schema public to anon, authenticated;
+
+If an existing tracker database does not have the `environment` column, update
+`supabase-environment-migration.sql` with the correct indoor/outdoor
+classification for every existing location before running it. The migration
+stops with an error if any existing sends remain unclassified.
+
+If your database already exists, run `supabase-projects-migration.sql` in the
+Supabase SQL Editor to create the projects table, public active-project view,
+project-grade snapshot history, and project-to-send promotion function. The
+initial backfill uses only projects that are active when the migration first
+runs. Their current grades are assumed to have applied since their recorded
+start dates; abandoned and promoted projects are not inferred into that
+history. Later grade edits to active projects update snapshots retroactively
+from their start dates. The migration tracks whether this initial backfill has
+run, so rerunning the script to update its functions will not repeat or reset
+that backfill.
+
+If the SQL data table is already set up, run this once to enable deletes for signed-in users:
+
+  grant delete on table public.sends to authenticated;

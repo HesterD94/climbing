@@ -33,6 +33,9 @@
   const FLASH_SCORE_WINDOW_SIZE = 5;
 
   const currentYear = new Date().getFullYear();
+  document.querySelectorAll(".current-year").forEach(element => {
+    element.textContent = currentYear;
+  });
   const DEFAULT_YEARLY_GOAL = 16;
 
   /* Mutable state for the table page and current yearly goal. */
@@ -58,6 +61,8 @@
   /* These values are filled or updated after the application starts. */
   let supabase;
   let sends = [];
+  let projects = [];
+  let projectGradeSnapshots = [];
   let charts = [];
   let filteredPyramidChart;
 
@@ -77,10 +82,11 @@
   /* The public index page sets this global boolean; admin.html does not. */
   const readOnly = window.CLIMBING_READ_ONLY === true;
 
-  /* Return a grade score plus the bonus associated with ascent type. */
+  /* Return a grade score plus ascent-type and lead-style bonuses. */
   const sendScore = send =>
     baseScores[send.grade] +
-    ({ RP: 0, FL: 10, OS: 15 }[send.ascent_type] || 0);
+    ({ RP: 0, FL: 5, OS: 10 }[send.ascent_type] || 0) +
+    (send.style === "LD" ? 5 : 0);
 
   /* Average a fixed-size score window, treating missing sends as the 5a baseline. */
   const averageScoreWithBaseline = (selectedSends, windowSize) => {
@@ -185,10 +191,32 @@
     return context.createPattern(canvas, "repeat");
   }
 
+  /* Create a crosshatch texture to distinguish project segments from send styles. */
+  function crosshatchedProjectPattern() {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+
+    canvas.width = 8;
+    canvas.height = 8;
+    context.fillStyle = "#D1D5DB";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = "#A3AAB5";
+    context.lineWidth = 1;
+    context.beginPath();
+    context.moveTo(0, 0);
+    context.lineTo(8, 8);
+    context.moveTo(8, 0);
+    context.lineTo(0, 8);
+    context.stroke();
+
+    return context.createPattern(canvas, "repeat");
+  }
+
   /* Count sends by grade, ascent type, and rope style, then render a stacked pyramid. */
   function createPyramidChart(
     canvas,
     chartSends,
+    chartProjects,
     pyramidGrades,
     gradeBounds = {},
     showEveryGradeLabel = false
@@ -217,9 +245,17 @@
       }
     });
 
+    const projectCounts = Object.fromEntries(grades.map(grade => [grade, 0]));
+    chartProjects.forEach(project => {
+      if (projectCounts[project.grade] !== undefined) {
+        projectCounts[project.grade]++;
+      }
+    });
+
     const pyramidDatasets = ascentTypes.flatMap(ascentType =>
       ropeStyles.map(ropeStyle => ({
         label: `${ascentType.label} · ${ropeStyle.label}`,
+        stack: "sends",
         data: pyramidGrades.map(
           grade => pyramidCounts[grade][ascentType.key][ropeStyle.key]
         ),
@@ -230,6 +266,16 @@
         borderWidth: 1
       }))
     );
+    if (chartProjects.length) {
+      pyramidDatasets.push({
+        label: "Active projects (not sends)",
+        stack: "sends",
+        data: pyramidGrades.map(grade => projectCounts[grade]),
+        backgroundColor: crosshatchedProjectPattern(),
+        borderColor: "#6B7280",
+        borderWidth: 1
+      });
+    }
 
     return new Chart(canvas, {
       type: "bar",
@@ -246,7 +292,7 @@
             stacked: true,
             beginAtZero: true,
             ticks: { precision: 0 },
-            title: { display: true, text: "Number of sends" }
+            title: { display: true, text: "Count" }
           },
           y: {
             stacked: true,
@@ -283,6 +329,43 @@
     }
 
     sends = data || [];
+    render();
+  }
+
+  /* Load only active projects from the public view or the user's private table. */
+  async function loadProjects() {
+    const tableName = readOnly ? "public_projects" : "projects";
+    let query = supabase.from(tableName).select("*");
+
+    if (!readOnly) {
+      query = query.eq("status", "active");
+    }
+
+    const { data, error } = await query.order("started_on", { ascending: false });
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    projects = data || [];
+
+    const snapshotTableName = readOnly
+      ? "public_project_grade_snapshots"
+      : "project_grade_snapshots";
+    const { data: snapshotData, error: snapshotError } = await supabase
+      .from(snapshotTableName)
+      .select("id, recorded_on, average_score, active_project_count")
+      .order("recorded_on", { ascending: true })
+      .order("id", { ascending: true });
+
+    if (snapshotError) {
+      alert(snapshotError.message);
+      projectGradeSnapshots = [];
+    } else {
+      projectGradeSnapshots = snapshotData || [];
+    }
+
     render();
   }
 
@@ -348,8 +431,25 @@
     $("#goal-year").textContent = `${currentYear} Goal Progress`;
     $("#goal-progress").textContent = `${goalCount} / ${yearlyGoal}`;
 
+    renderProjectSummary();
+    renderProjects();
     renderCharts(validSends);
     renderTable();
+  }
+
+  function renderProjectSummary() {
+    const averageScore = projects.length
+      ? projects.reduce(
+        (total, project) => total + baseScores[project.grade],
+        0
+      ) / projects.length
+      : null;
+
+    $("#project-average-grade").textContent = averageScore === null
+      ? "–"
+      : nearestGrade(averageScore);
+    $("#project-average-count").textContent =
+      `${projects.length} active project${projects.length === 1 ? "" : "s"}`;
   }
 
   /* Filter, search, sort, paginate, and write the send-log rows to the document. */
@@ -596,6 +696,26 @@ function renderTable() {
     .filter(send => !selectedFilters.year.size || selectedFilters.year.has(String(send.sent_on || "").slice(0, 4)))
     .filter(matchesSearch)
     .sort((a, b) => b.sent_on.localeCompare(a.sent_on));
+
+  /* Year filters hide projects; other applicable send filters also match projects. */
+  const shownProjects = selectedFilters.year.size
+    ? []
+    : [...projects]
+      .filter(project => !selectedFilters.style.size || selectedFilters.style.has(project.style))
+      .filter(project => !selectedFilters.environment.size || selectedFilters.environment.has(project.environment))
+      .filter(project => {
+        const projectGradeIndex = grades.indexOf(project.grade);
+        const minGradeIndex = grades.indexOf(selectedFilters.grade.min);
+        const maxGradeIndex = grades.indexOf(selectedFilters.grade.max);
+        const hasGradeBound = minGradeIndex >= 0 || maxGradeIndex >= 0;
+
+        return !hasGradeBound || (
+          projectGradeIndex >= 0 &&
+          (minGradeIndex < 0 || projectGradeIndex >= minGradeIndex) &&
+          (maxGradeIndex < 0 || projectGradeIndex <= maxGradeIndex)
+        );
+      })
+      .filter(matchesSearch);
   /* Build a readable summary for the filtered chart and its accessible description. */
   const activeFilters = [];
   if (query) activeFilters.push(`Search: ${query}`);
@@ -665,7 +785,12 @@ function renderTable() {
         ? "No sends match the filters."
         : "Correct the search syntax to see matching sends."}</td></tr>`;
 
-  renderFilteredPyramid(shown, activeFilters, searchError.hidden);
+  renderFilteredPyramid(
+    shown,
+    shownProjects,
+    activeFilters,
+    searchError.hidden
+  );
 
   /* Attach edit actions after recreating the table rows; public pages have no edit controls. */
   if (!readOnly) {
@@ -678,13 +803,133 @@ function renderTable() {
   }
 }
 
-  /* Update the filtered chart and its explanation for the current search/filter result. */
-  function renderFilteredPyramid(filteredSends, activeFilters, searchIsValid) {
+  /* Render the active project list and attach admin-only lifecycle actions. */
+  function renderProjects() {
+    const rows = $("#project-rows");
+    const actionColumnCount = readOnly ? 0 : 1;
+    const columns = 6 + actionColumnCount;
+
+    rows.innerHTML = projects.length
+      ? projects.map(project => `
+        <tr>
+          <td>${formatDate(project.started_on)}</td>
+          <td>${escapeHtml(project.gym_crag)}</td>
+          <td>${project.environment === "indoor" ? "Indoor" : "Outdoor"}</td>
+          <td>${escapeHtml(project.route || "—")}</td>
+          <td>${escapeHtml(project.grade)}</td>
+          <td>${escapeHtml(project.style)}</td>
+          ${readOnly ? "" : `
+            <td class="project-actions">
+              <button type="button" class="secondary edit-project" data-id="${escapeHtml(project.id)}">Edit</button>
+              <button type="button" class="secondary promote-project" data-id="${escapeHtml(project.id)}">Promote to send</button>
+              <button type="button" class="secondary abandon-project" data-id="${escapeHtml(project.id)}">Abandon</button>
+              <button type="button" class="danger delete-project" data-id="${escapeHtml(project.id)}">Delete</button>
+            </td>
+          `}
+        </tr>
+      `).join("")
+      : `<tr><td colspan="${columns}">No active projects.</td></tr>`;
+
+    if (readOnly) return;
+
+    rows.querySelectorAll(".edit-project").forEach(button => {
+      button.onclick = () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (project) openProjectDialog(project);
+      };
+    });
+
+    rows.querySelectorAll(".promote-project").forEach(button => {
+      button.onclick = () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (project) openProjectPromotionDialog(project);
+      };
+    });
+
+    rows.querySelectorAll(".abandon-project").forEach(button => {
+      button.onclick = async () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (!project) return;
+
+        const description =
+          `${project.route || "Unnamed route"} (${project.grade}) at ${project.gym_crag}`;
+        if (!window.confirm(`Abandon ${description}? It will be kept in the database but removed from the active log.`)) {
+          return;
+        }
+
+        button.disabled = true;
+        const { data, error } = await supabase
+          .from("projects")
+          .update({ status: "abandoned" })
+          .eq("id", project.id)
+          .eq("status", "active")
+          .select("id")
+          .maybeSingle();
+
+        if (error) {
+          alert(error.message);
+          button.disabled = false;
+          return;
+        }
+
+        if (!data) {
+          alert("This project is no longer active. The project log will be refreshed.");
+        }
+
+        await loadProjects();
+      };
+    });
+
+    rows.querySelectorAll(".delete-project").forEach(button => {
+      button.onclick = async () => {
+        const project = projects.find(item => String(item.id) === button.dataset.id);
+        if (!project) return;
+
+        const description =
+          `${project.route || "Unnamed route"} (${project.grade}) at ${project.gym_crag}`;
+        if (!window.confirm(
+          `Permanently delete ${description}? This cannot be undone. Choose Abandon to keep the project record.`
+        )) {
+          return;
+        }
+
+        button.disabled = true;
+        const { data, error } = await supabase
+          .from("projects")
+          .delete()
+          .eq("id", project.id)
+          .eq("status", "active")
+          .select("id")
+          .maybeSingle();
+
+        if (error) {
+          alert(error.message);
+          button.disabled = false;
+          return;
+        }
+
+        if (!data) {
+          alert("This project is no longer active. The project log will be refreshed.");
+        }
+
+        await loadProjects();
+      };
+    });
+  }
+
+  /* Update the pyramid with filtered sends and matching active projects. */
+  function renderFilteredPyramid(
+    filteredSends,
+    filteredProjects,
+    activeFilters,
+    searchIsValid
+  ) {
     const card = $("#filtered-pyramid-card");
     const description = $("#filtered-pyramid-description");
     const filterSummary = $("#filtered-pyramid-active-filters");
     const chartContainer = $("#filtered-pyramid-chart-container");
     const canvas = $("#filtered-pyramid-chart");
+    const projectsIncluded = selectedFilters.year.size === 0;
 
     filteredPyramidChart?.destroy();
     filteredPyramidChart = null;
@@ -701,22 +946,26 @@ function renderTable() {
       return;
     }
 
-    if (!filteredSends.length) {
-      /* Distinguish an empty filtered result from an empty, unfiltered log. */
+    if (!filteredSends.length && !filteredProjects.length) {
+      /* Distinguish empty filtered results from an empty send and project log. */
       description.textContent = activeFilters.length
-        ? "No sends match the current filters."
-        : "No sends to display.";
+        ? projectsIncluded
+          ? "No sends or active projects match the current filters."
+          : "No sends match the current filters."
+        : "No sends or active projects to display.";
       canvas.hidden = true;
       return;
     }
 
-    const matchedGradeIndices = filteredSends
+    const matchedGradeIndices = [...filteredSends, ...filteredProjects]
       .map(send => grades.indexOf(send.grade))
       .filter(index => index >= 0);
 
     if (!matchedGradeIndices.length) {
       /* The pyramid requires grades that exist in the shared grade scale. */
-      description.textContent = "The matching sends have no recognised grades.";
+      description.textContent = projectsIncluded
+        ? "The matching sends and projects have no recognised grades."
+        : "The matching sends have no recognised grades.";
       canvas.hidden = true;
       return;
     }
@@ -730,15 +979,20 @@ function renderTable() {
       .slice(firstGradeIndex, lastGradeIndex + 1)
       .reverse();
 
-    const filterDescription = activeFilters.length
-      ? `${filteredSends.length} matching sends`
-      : `Showing all ${filteredSends.length} logged sends`;
-    description.textContent = `${filterDescription}.`;
+    const projectFilterNote = selectedFilters.type.size
+      ? " Ascent-type filters apply only to sends."
+      : "";
+    description.textContent = projectsIncluded
+      ? `${filteredSends.length} matching sends; ` +
+        `${filteredProjects.length} active projects shown in grey.` +
+        projectFilterNote
+      : `${filteredSends.length} matching sends.` + projectFilterNote;
     canvas.hidden = false;
     chartContainer.style.height = `${pyramidGrades.length * 30 + 110}px`;
     filteredPyramidChart = createPyramidChart(
       canvas,
       filteredSends,
+      filteredProjects,
       pyramidGrades,
       {},
       true
@@ -757,13 +1011,32 @@ function renderTable() {
       a.sent_on.localeCompare(b.sent_on)
     );
 
-    /* Use unique send dates at or after the configured chart start date. */
-    const progressDates = [...new Set(
-      chronological.map(send => send.sent_on)
-    )].filter(date => date >= PROGRESS_START_DATE);
+    const snapshots = projectGradeSnapshots;
 
-    /* Recalculate rolling overall and flash/onsight score windows for each send date. */
+    /* Include project-change dates and today so the project line spans to the present. */
+    const progressDates = [...new Set(
+      [
+        ...chronological.map(send => send.sent_on),
+        ...snapshots.map(snapshot => snapshot.recorded_on),
+        ...(snapshots.length ? [new Date().toISOString().slice(0, 10)] : [])
+      ]
+    )]
+      .filter(date => date >= PROGRESS_START_DATE)
+      .sort();
+
+    let snapshotIndex = 0;
+    let latestProjectSnapshot = null;
+
+    /* Recalculate all chart series at every send or project-change date. */
     const progressionByDate = progressDates.map(referenceDate => {
+      while (
+        snapshotIndex < snapshots.length &&
+        snapshots[snapshotIndex].recorded_on <= referenceDate
+      ) {
+        latestProjectSnapshot = snapshots[snapshotIndex];
+        snapshotIndex++;
+      }
+
       const reference = new Date(referenceDate + "T00:00:00");
 
       /* Keep sends made between the reference date and 180 days before it. */
@@ -794,9 +1067,25 @@ function renderTable() {
         flashScore: averageScoreWithBaseline(
           topFlashSendsAtThatTime,
           FLASH_SCORE_WINDOW_SIZE
-        )
+        ),
+        projectAverageScore: latestProjectSnapshot &&
+          latestProjectSnapshot.average_score !== null
+          ? Number(latestProjectSnapshot.average_score)
+          : null,
+        activeProjectCount: latestProjectSnapshot
+          ? latestProjectSnapshot.active_project_count
+          : 0
       };
     });
+
+    /* Nulls break the project line wherever its grade is below the top-ten score. */
+    const projectScoresForChart = progressionByDate.map(point =>
+      point.projectAverageScore !== null &&
+      point.overallScore !== null &&
+      point.projectAverageScore < point.overallScore
+        ? null
+        : point.projectAverageScore
+    );
 
     /* Reduce date-label density on narrow screens. */
     const maxProgressTicks = window.matchMedia("(max-width: 760px)").matches
@@ -829,6 +1118,18 @@ function renderTable() {
             pointRadius: 4,
             pointHoverRadius: 6,
             fill: false
+          },
+          {
+            label: "Average projecting grade",
+            data: projectScoresForChart,
+            borderColor: "#C47A00",
+            backgroundColor: "#C47A0020",
+            borderDash: [3, 3],
+            stepped: true,
+            spanGaps: false,
+            pointRadius: 3,
+            pointHoverRadius: 6,
+            fill: false
           }
         ]
       },
@@ -859,10 +1160,17 @@ function renderTable() {
             callbacks: {
               label: context => {
                 const score = context.raw;
+                if (score === null || score === undefined) {
+                  return `${context.dataset.label}: no active projects`;
+                }
                 return `${context.dataset.label}: ${nearestGrade(score)} (${score.toFixed(1)})`;
               },
               afterBody: contexts => contexts.flatMap(context => {
                 const point = progressionByDate[context.dataIndex];
+                if (context.datasetIndex === 2) {
+                  return [`Active projects: ${point.activeProjectCount}`];
+                }
+
                 const selectedSends = context.datasetIndex === 0
                   ? point.overallSends
                   : point.flashSends;
@@ -992,6 +1300,35 @@ function renderTable() {
     $("#send-dialog").showModal();
   }
 
+  function openProjectDialog(project = null) {
+    $("#project-form").reset();
+    $("#project-id").value = project?.id || "";
+    $("#project-dialog-title").textContent = project ? "Edit project" : "Add project";
+    $("#project-started-on").value =
+      project?.started_on || new Date().toISOString().slice(0, 10);
+    $("#project-gym-crag").value = project?.gym_crag || "";
+    $("#project-route").value = project?.route || "";
+    $("#project-grade").value = project?.grade || "7a";
+    $("#project-style").value = project?.style || "TR";
+    $("#project-environment").value = project?.environment || "";
+    $("#save-project").textContent = project ? "Save changes" : "Save project";
+    $("#project-form-message").textContent = "";
+    $("#save-project").disabled = false;
+    $("#project-dialog").showModal();
+  }
+
+  function openProjectPromotionDialog(project) {
+    $("#promote-project-id").value = project.id;
+    $("#promote-project-summary").textContent =
+      `${project.route || "Unnamed route"} · ${project.grade} · ${project.gym_crag}`;
+    $("#project-sent-on").value = new Date().toISOString().slice(0, 10);
+    $("#project-ascent-type").value = "RP";
+    $("#project-send-style").value = project.style;
+    $("#promote-project-message").textContent = "";
+    $("#confirm-promote-project").disabled = false;
+    $("#promote-project-dialog").showModal();
+  }
+
   /* Open the goal dialog with the current target prefilled. */
   function openGoalDialog() {
     /* Prepare the current-year goal form and display its dialog. */
@@ -1079,6 +1416,7 @@ function renderTable() {
 
     await loadYearlyGoal();
     await loadSends();
+    await loadProjects();
   }
 
   /* Configure controls, create the Supabase client, and initialise public or admin access. */
@@ -1086,6 +1424,9 @@ function renderTable() {
     if (!readOnly) {
       /* Build the grade dropdown from the shared grades array. */
       $("#grade").innerHTML = grades.map(grade =>
+        `<option value="${grade}">${grade}</option>`
+      ).join("");
+      $("#project-grade").innerHTML = grades.map(grade =>
         `<option value="${grade}">${grade}</option>`
       ).join("");
     }
@@ -1103,6 +1444,12 @@ function renderTable() {
 
     if (readOnly) {
       /* The public dashboard accesses public_sends and does not require login. */
+      $("#about-button").addEventListener("click", () =>
+        $("#about-dialog").showModal()
+      );
+      $("#close-about-dialog").addEventListener("click", () =>
+        $("#about-dialog").close()
+      );
       await showApp();
     } else {
       /* The admin page checks whether a Supabase session already exists. */
@@ -1143,6 +1490,7 @@ function renderTable() {
     if (!readOnly) {
       /* Attach the two admin-only data-entry controls. */
       $("#new-send").onclick = () => openDialog();
+      $("#new-project").onclick = openProjectDialog;
       $("#edit-goal").onclick = openGoalDialog;
       $("#close-goal-dialog").onclick = () => $("#goal-dialog").close();
       $("#cancel-goal-dialog").onclick = () => $("#goal-dialog").close();
@@ -1181,6 +1529,76 @@ function renderTable() {
       /* Both dialog-close controls perform the same close() operation. */
       $("#close-dialog").onclick = () => $("#send-dialog").close();
       $("#cancel-dialog").onclick = () => $("#send-dialog").close();
+      $("#close-project-dialog").onclick = () => $("#project-dialog").close();
+      $("#cancel-project-dialog").onclick = () => $("#project-dialog").close();
+      $("#close-promote-project-dialog").onclick = () =>
+        $("#promote-project-dialog").close();
+      $("#cancel-promote-project-dialog").onclick = () =>
+        $("#promote-project-dialog").close();
+      $("#project-form").onsubmit = async event => {
+        event.preventDefault();
+        const saveButton = $("#save-project");
+        saveButton.disabled = true;
+        const projectId = $("#project-id").value;
+
+        const item = {
+          started_on: $("#project-started-on").value,
+          gym_crag: $("#project-gym-crag").value.trim(),
+          route: $("#project-route").value.trim(),
+          grade: $("#project-grade").value,
+          style: $("#project-style").value,
+          environment: $("#project-environment").value
+        };
+
+        const result = projectId
+          ? await supabase
+            .from("projects")
+            .update(item)
+            .eq("id", projectId)
+            .eq("status", "active")
+            .select("id")
+            .maybeSingle()
+          : await supabase.from("projects").insert(item);
+
+        if (result.error) {
+          $("#project-form-message").textContent = result.error.message;
+          saveButton.disabled = false;
+          return;
+        }
+
+        if (projectId && !result.data) {
+          $("#project-form-message").textContent =
+            "This project is no longer active. The project log will be refreshed.";
+          saveButton.disabled = false;
+          await loadProjects();
+          return;
+        }
+
+        $("#project-dialog").close();
+        await loadProjects();
+      };
+      $("#promote-project-form").onsubmit = async event => {
+        event.preventDefault();
+
+        const submitButton = $("#confirm-promote-project");
+        submitButton.disabled = true;
+        const { error } = await supabase.rpc("promote_project_to_send", {
+          p_project_id: $("#promote-project-id").value,
+          p_sent_on: $("#project-sent-on").value,
+          p_ascent_type: $("#project-ascent-type").value,
+          p_style: $("#project-send-style").value
+        });
+
+        if (error) {
+          $("#promote-project-message").textContent = error.message;
+          submitButton.disabled = false;
+          return;
+        }
+
+        $("#promote-project-dialog").close();
+        await loadSends();
+        await loadProjects();
+      };
       $("#delete-send").onclick = async () => {
         /* Confirm destructive deletion and refresh the log after a successful delete. */
         const id = $("#send-id").value;

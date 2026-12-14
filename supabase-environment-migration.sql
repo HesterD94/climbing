@@ -1,18 +1,27 @@
 -- Run once in Supabase SQL Editor for an existing climbing tracker.
--- Before running, replace the example below with your exact indoor gym names.
--- Existing locations not listed here will be classified as outdoor.
 
 alter table public.sends
   add column if not exists environment text;
 
-update public.sends
-set environment = case
-  when gym_crag in (
-    'REPLACE WITH YOUR INDOOR GYM NAME'
-  ) then 'indoor'
-  else 'outdoor'
+-- Before continuing, add UPDATE statements here to classify every existing
+-- location as 'indoor' or 'outdoor'. For example:
+-- update public.sends set environment = 'indoor'
+-- where gym_crag in ('Example gym');
+-- update public.sends set environment = 'outdoor'
+-- where gym_crag in ('Example crag');
+
+do $$
+begin
+  if exists (
+    select 1
+    from public.sends
+    where environment is null
+  ) then
+    raise exception
+      'Classify every existing send as indoor or outdoor, then rerun this migration.';
+  end if;
 end
-where environment is null;
+$$;
 
 alter table public.sends
   alter column environment set not null;
@@ -32,7 +41,7 @@ begin
 end
 $$;
 
--- Keep the public view in sync without exposing user_id.
+-- Keep the public dashboard view in sync without exposing user_id.
 create or replace view public.public_sends
 with (security_invoker = false) as
 select
@@ -46,5 +55,4 @@ select
   environment
 from public.sends;
 
-grant usage on schema public to anon, authenticated;
 grant select on public.public_sends to anon, authenticated;

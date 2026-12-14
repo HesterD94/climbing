@@ -25,6 +25,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Generate Supabase configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const config = {
+            supabaseUrl: process.env.SUPABASE_URL || "",
+            supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || ""
+          };
+          fs.writeFileSync(
+            "assets/config.js",
+            `window.CLIMBING_CONFIG = ${JSON.stringify(config, null, 2)};\n`
+          );
+          NODE
+
       - name: Setup Pages
         uses: actions/configure-pages@v4
 

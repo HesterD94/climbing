@@ -13,7 +13,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
-  <!-- Site identity and navigation links. -->
+  <!-- Dashboard navigation. -->
   <header>
     <a class="site-name" href="index.html">Climbing Progression</a>
     <nav>
@@ -56,7 +56,17 @@
       <!-- Dashboard title, account greeting, and sign-out control. -->
       <div class="title-row">
         <div>
-          <h1>Climbing progression</h1>
+          <div class="dashboard-title">
+            <h1>Climbing progression</h1>
+            <button
+              id="about-button"
+              class="about-button"
+              type="button"
+              aria-label="About this dashboard"
+              aria-haspopup="dialog"
+              aria-controls="about-dialog"
+            >i</button>
+          </div>
           <p id="welcome"></p>
         </div>
         <button id="sign-out" class="secondary">Sign out</button>
@@ -74,6 +84,12 @@
           <span>Current level</span>
           <strong id="current-level">–</strong>
           <small>X&#x0304;<sub>top10</sub> = <span id="current-score">–</span></small>
+        </article>
+
+        <article>
+          <span>Average projecting grade</span>
+          <strong id="project-average-grade">–</strong>
+          <small id="project-average-count">0 active projects</small>
         </article>
 
         <article>
@@ -111,7 +127,7 @@
         </section>
       </div>
 
-      <!-- Grade pyramid recalculated from the current search and filter results. -->
+      <!-- Grade pyramid shows matching sends and separately marked active projects. -->
       <section id="filtered-pyramid-card" class="card chart-card filtered-pyramid-card" hidden>
         <h2>Grade pyramid</h2>
         <p id="filtered-pyramid-description"></p>
@@ -181,11 +197,103 @@
 
       </section>
 
+      <section class="card project-log">
+        <div class="section-heading">
+          <h2>Project log</h2>
+        </div>
+        <p class="import-help">Active projects are not included in send counts or send-based scores.</p>
+        <div class="project-table-wrap">
+          <table class="project-table">
+            <thead>
+              <tr>
+                <th>Started</th>
+                <th>Gym / crag</th>
+                <th>Environment</th>
+                <th>Route</th>
+                <th>Grade</th>
+                <th>Style</th>
+              </tr>
+            </thead>
+            <tbody id="project-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
     </section>
+
+    <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+      <div class="dialog-head">
+        <h2 id="about-title">About this dashboard</h2>
+        <button id="close-about-dialog" class="icon" type="button" aria-label="Close">×</button>
+      </div>
+
+      <section>
+        <h3>What this dashboard shows</h3>
+        <p>
+          This dashboard helps climbers log sends and track progression over
+          time, with a focus on performance in harder grades. It uses Supabase
+          for database storage and authentication, with HTML, CSS, and
+          JavaScript for the front end.
+        </p>
+        <p>
+          The dashboard includes summary tiles, charts, and a searchable send
+          log.
+
+          The summary tiles show sends from the last 180 days, your current
+          level, average active-project grade, hardest recent send, progress
+          toward the yearly goal, and lifetime sends graded 7a or harder.
+
+          The progression chart compares send scores with the average grade of
+          active projects. The other chart shows currently valid sends by grade.
+
+          Use the send-log search and filters to explore logged climbs; the grade
+          pyramid above the log updates to match. Active projects appear as grey
+          crosshatched segments in the same bars as sends.
+          Selecting a year shows sends only in the pyramid.
+        </p>
+        <p>
+          The project log lists active routes being worked on. Projects are
+          separate from sends and do not affect the send-based score.
+        </p>
+      </section>
+
+      <section>
+        <h3>How scoring works</h3>
+        <p>
+          French grades from 5a to 9c+ are ordered in six steps per number
+          grade. The base score starts at 500 for 5a and increases by
+          100 ÷ 6 (about 16.67) per step. Ascent type adds a bonus: RP +0,
+          flash (FL) +5, and on-sight (OS) +10. Leading (LD) adds a further
+          5 points; top-rope (TR) adds none. The combined bonuses max out at
+          15, less than one grade step. For example, a 7b TR is about 733.3
+          for RP, 738.3 for FL, or 743.3 for OS. Leading adds 5 points to
+          each of those scores.
+        </p>
+        <p>
+          Your current level is the average score of the 10 highest-scoring
+          valid sends. If there are fewer than 10, remaining places count as
+          5a (500) to penalize inactivity. The progression chart also shows the five highest-scoring
+          valid FL and OS sends, using the same baseline for empty places.
+        </p>
+        <p>
+          Average projecting grade is the arithmetic mean of the base scores
+          for active project grades. It has no ascent-type or lead-style bonus
+          and does not affect your send-based current level.
+        </p>
+        <p>
+          The progression chart's project line is based on dated snapshots of
+          active projects. Existing active projects are backfilled from their
+          recorded start dates using their current grades; previously abandoned
+          or promoted projects are excluded. Later grade edits apply
+          retroactively from the project's start date.
+        </p>
+      </section>
+    </dialog>
+
   </main>
 
   <!-- Site footer. -->
-  <footer>Climbing Progression Dashboard</footer>
+  <footer>© <span class="current-year"></span> L.J. Groot</footer>
 
 <!-- Set public read-only mode before loading the shared dashboard script. -->
 <script>
