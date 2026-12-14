@@ -133,6 +133,11 @@ with no extra grade padding at either end.
 
 ## Note on updating existing set-ups
 
+The full `supabase-schema.sql` already allows sends from 5a through 9c+ for
+new databases. It does not update constraints on an existing `sends` table;
+use the grade migration below for that case rather than rerunning the full
+schema.
+
 If you already have a climbing tracker database that does not have the yearly goal tracking:
 
     create table if not exists public.yearly_goals (
