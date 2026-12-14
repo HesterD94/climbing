@@ -3,5 +3,6 @@
 
 window.CLIMBING_CONFIG = {
   supabaseUrl: "PASTE_YOUR_SUPABASE_URL_HERE",
-  supabasePublishableKey: "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE"
+  supabasePublishableKey: "PASTE_YOUR_SUPABASE_PUBLISHABLE_KEY_HERE",
+  githubUsername: ""
 };

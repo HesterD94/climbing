@@ -29,12 +29,14 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: |
           node <<'NODE'
           const fs = require("node:fs");
           const config = {
             supabaseUrl: process.env.SUPABASE_URL || "",
-            supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || ""
+            supabasePublishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || "",
+            githubUsername: process.env.GITHUB_REPOSITORY_OWNER || ""
           };
           fs.writeFileSync(
             "assets/config.js",

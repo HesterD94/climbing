@@ -18,6 +18,11 @@
   /* Shorthand helper for selecting the first HTML element matching a CSS selector. */
   const $ = selector => document.querySelector(selector);
 
+  const githubUsername = $("#github-username");
+  if (githubUsername && config.githubUsername) {
+    githubUsername.textContent = `@${config.githubUsername}`;
+  }
+
   /* Ordered grade scale used for score calculations, comparisons, forms, and charts. */
   const grades = [
     "5a", "5a+", "5b", "5b+", "5c", "5c+",

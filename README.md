@@ -7,6 +7,7 @@ users can manage their sends and projects in their own Supabase database.
 ## Features
 
 - Sign-in screen using Supabase Auth.
+- Show the GitHub repository owner in the dashboard title.
 - Private cloud database.
 - Add and edit sends.
 - Record whether each send was indoors or outdoors.
