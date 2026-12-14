@@ -4,7 +4,7 @@ body {
   margin: 0;
   color: #1d2730;
   background: #f6f7f5;
-  font: 16px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font: 16px/1.55 "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 header {
@@ -139,6 +139,7 @@ button.danger:hover { background: #7e1d1a; }
 }
 
 .button-row { justify-content: flex-end; }
+.button-row .file-button { margin: 0; }
 
 /* KPI tiles*/
 .kpis {
@@ -199,12 +200,85 @@ button.danger:hover { background: #7e1d1a; }
 
 .filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 10px;
   margin: 18px 0;
 }
 
 .filters input { max-width: 400px; }
-.filters select { width: 180px; }
+.filters details {
+  position: relative;
+  min-width: 180px;
+  color: #33414a;
+}
+
+.filters details[data-filter="grade"] {
+  min-width: 240px;
+}
+
+.filters summary {
+  padding: 9px 10px;
+  background: #fff;
+  border: 1px solid #b9c3c5;
+  border-radius: 6px;
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.filter-options {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #b9c3c5;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+
+.filter-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filter-options .grade-range-control {
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  white-space: normal;
+}
+
+.filter-options .grade-range-control input[type="range"] {
+  width: 100%;
+  padding: 0;
+  border: 0;
+}
+
+.grade-range-value {
+  font-weight: 650;
+}
+
+.grade-range-scale {
+  display: flex;
+  justify-content: space-between;
+  color: #52616a;
+  font-size: .75rem;
+}
+
+.filter-options input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
 
 .table-wrap { overflow-x: auto; }
 
@@ -277,9 +351,25 @@ footer {
 }
 
 @media (max-width: 760px) {
-  .kpis,
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .kpis article {
+    padding: 12px;
+  }
+
+  .kpis strong {
+    font-size: 1.6rem;
+  }
+
   .grid {
     grid-template-columns: 1fr;
+  }
+
+  .progression-card {
+    padding: 16px 10px;
   }
 
   .title-row {
@@ -291,7 +381,7 @@ footer {
   }
 
   .filters input,
-  .filters select {
+  .filters details {
     width: 100%;
     max-width: none;
   }
@@ -301,10 +391,6 @@ footer {
     align-items: flex-start;
     flex-wrap: wrap;
   }
-}
-
-.pyramid-card {
-  height: 460px;
 }
 
 .filtered-pyramid-card {
@@ -342,4 +428,124 @@ footer {
 .table-pagination button:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+@media (max-width: 760px) {
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .table-wrap table,
+  .table-wrap tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .table-wrap thead {
+    display: none;
+  }
+
+  .table-wrap tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .table-wrap tr:not(.empty-state) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "date date actions"
+      "grade route route"
+      "gym gym gym"
+      "type style environment"
+      "score score valid";
+    gap: 6px 10px;
+    padding: 10px 12px;
+    line-height: 1.35;
+    background: #fff;
+    border: 1px solid #dce1dc;
+    border-radius: 8px;
+  }
+
+  .table-wrap td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+
+  .send-date {
+    grid-area: date;
+    align-self: center;
+    color: #52616a;
+    font-size: .9rem;
+  }
+
+  .send-actions {
+    grid-area: actions;
+    justify-self: end;
+  }
+
+  .send-actions button {
+    padding: 6px 12px;
+  }
+
+  .send-grade {
+    grid-area: grade;
+    align-self: center;
+    color: #174d49;
+    font-size: 1.15rem;
+    font-weight: 750;
+  }
+
+  .send-type {
+    grid-area: type;
+    align-self: center;
+    text-align: right;
+    font-weight: 650;
+  }
+
+  .send-route {
+    grid-area: route;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .send-gym {
+    grid-area: gym;
+    margin-top: -4px;
+    color: #52616a;
+  }
+
+  .send-environment { grid-area: environment; }
+  .send-style { grid-area: style; }
+  .send-score { grid-area: score; }
+  .send-valid { grid-area: valid; }
+
+  .send-type::before,
+  .send-environment::before,
+  .send-style::before,
+  .send-score::before,
+  .send-valid::before {
+    display: inline;
+    content: attr(data-label);
+    margin-right: 4px;
+    color: #647078;
+    font-size: .65rem;
+    font-weight: 650;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .send-environment::before { content: "Env"; }
+
+  .table-wrap tr.empty-state {
+    display: block;
+  }
+
+  .table-wrap tr.empty-state td {
+    padding: 10px 0;
+  }
 }

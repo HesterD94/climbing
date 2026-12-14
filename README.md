@@ -9,14 +9,17 @@ hosted with GitHub Pages; send data is stored in your own Supabase project.
 - Add, edit, and delete sends in your private Supabase table.
 - View a public, read-only dashboard and send log.
 - Import sends from CSV, including indoor/outdoor environment.
-- Filter the send log and its filtered grade pyramid by ascent type, climbing
-  style, environment, and year. The search also supports free-text terms,
-  quoted phrases, `OR`, exclusions with `-`, and grade searches such as
-  `grade:7a` or `grade:>=7a`.
+- Filter the send log and its filtered grade pyramid by multiple ascent types,
+  climbing styles, environments, and years, plus an inclusive grade range.
+  Search supports free-text terms, quoted phrases, `AND`, `OR`, and exclusions
+  with `-`; use `crag:` or `route:` to limit a search term to one field.
 - View summary tiles for valid sends, current level, hardest recent send,
-  yearly goal progress, and logged sends graded 7a or harder.
+  its numeric score, yearly goal progress, and logged sends graded 7a or harder.
 - Set a yearly target for sends graded 7a or harder.
-- View progression, valid-sends-by-grade, and grade-pyramid charts.
+- View an overall progression line and a flash/on-sight progression line,
+  valid-sends-by-grade chart, and a grade pyramid that updates with send-log
+  filters.
+- Use a responsive send log that is readable on mobile screens.
 
 ### Scoring and dashboard calculations
 
@@ -26,15 +29,17 @@ hosted with GitHub Pages; send data is stored in your own Supabase project.
 - Redpoint (`RP`) gets the base score; flash (`FL`) adds 10 points; on-sight
   (`OS`) adds 15 points.
 - A send is valid for 180 days. Current level is the mean score of the top ten
-  valid sends.
+  valid sends; missing slots are filled with the 5a baseline score (500).
+- The flash/on-sight progression line uses the top five valid `FL` and `OS`
+  sends, also filling missing slots with the 5a baseline.
 - The yearly goal counts sends graded 7a or harder in the current calendar
   year. The all-time hard-send count and the main grade pyramid also use 7a or
   harder.
-- The main grade pyramid splits sends by ascent type and climbing style. When a
-  send-log search or filter is active, a filtered pyramid shows matching sends
-  and expands its grade axis by one grade on either side where possible.
+- The grade pyramid splits sends by ascent type and climbing style. It reflects
+  the current send-log search and filters, and its grade axis spans the
+  recognised grades in the matching sends.
 - Send-log filters affect the send log and filtered pyramid, not the headline
-  tiles or main charts.
+  tiles or progression and valid-sends charts.
 
 ## Quick start
 
@@ -115,6 +120,15 @@ gym/crag, route, grade, ascent type, climbing style, and environment to anyone.
 Do not use it for data you want to keep private. The public view does not expose
 the associated Supabase user ID. Your email and password are managed by
 Supabase and should not be added to this repository.
+
+## Updating an existing database
+
+For an existing tracker database that does not yet have the `environment`
+column, update the exact gym/crag names in
+`supabase-environment-migration.sql` before running it. It labels those
+locations as indoor and other existing locations as outdoor, then updates the
+public sends view. Do not run `supabase-schema.sql` as an update on an existing
+database.
 
 ## Troubleshooting
 
