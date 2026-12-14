@@ -769,7 +769,9 @@ function renderTable() {
     ? paginatedSends.map(send => `
       <tr>
         <td class="send-date">${formatDate(send.sent_on)}</td>
-        <td class="send-gym" data-label="Gym / crag">${escapeHtml(send.gym_crag)}</td>
+        <td class="send-gym" data-label="Gym / crag">
+          ${escapeHtml(send.gym_crag)}
+        </td>
         <td class="send-environment" data-label="Environment">
           ${send.environment === "indoor" ? "Indoor" : "Outdoor"}
         </td>
@@ -817,23 +819,35 @@ function renderTable() {
     rows.innerHTML = projects.length
       ? projects.map(project => `
         <tr>
-          <td>${formatDate(project.started_on)}</td>
-          <td>${escapeHtml(project.gym_crag)}</td>
-          <td>${project.environment === "indoor" ? "Indoor" : "Outdoor"}</td>
-          <td>${escapeHtml(project.route || "—")}</td>
-          <td>${escapeHtml(project.grade)}</td>
-          <td>${escapeHtml(project.style)}</td>
+          <td class="project-started">
+            ${formatDate(project.started_on)}
+          </td>
+          <td class="project-gym" data-label="Gym / crag">
+            ${escapeHtml(project.gym_crag)}
+          </td>
+          <td class="project-environment" data-label="Environment">
+            ${project.environment === "indoor" ? "Indoor" : "Outdoor"}
+          </td>
+          <td class="project-route">
+            ${escapeHtml(project.route || "—")}
+          </td>
+          <td class="project-grade">
+            ${escapeHtml(project.grade)}
+          </td>
+          <td class="project-style" data-label="Style">
+            ${escapeHtml(project.style)}
+          </td>
           ${readOnly ? "" : `
             <td class="project-actions">
               <button type="button" class="secondary edit-project" data-id="${escapeHtml(project.id)}">Edit</button>
-              <button type="button" class="secondary promote-project" data-id="${escapeHtml(project.id)}">Promote to send</button>
+              <button type="button" class="secondary promote-project" data-id="${escapeHtml(project.id)}">Route sent</button>
               <button type="button" class="secondary abandon-project" data-id="${escapeHtml(project.id)}">Abandon</button>
               <button type="button" class="danger delete-project" data-id="${escapeHtml(project.id)}">Delete</button>
             </td>
           `}
         </tr>
       `).join("")
-      : `<tr><td colspan="${columns}">No active projects.</td></tr>`;
+      : `<tr class="empty-state"><td colspan="${columns}">No active projects.</td></tr>`;
 
     if (readOnly) return;
 

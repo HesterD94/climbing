@@ -170,17 +170,26 @@ button.danger:hover { background: #7e1d1a; }
   font-size: .85rem;
 }
 
+.project-actions .promote-project {
+  color: #fff;
+  background: #0d6b64;
+}
+
+.project-actions .promote-project:hover {
+  background: #09544f;
+}
+
 .project-actions .danger {
   margin-right: 0;
 }
 
 .project-actions .abandon-project {
-  color: #24323a;
-  background: #e7ece9;
+  color: #fff;
+  background: #b45309;
 }
 
 .project-actions .abandon-project:hover {
-  background: #d7dfdb;
+  background: #92400e;
 }
 
 .dashboard-title {
@@ -545,6 +554,128 @@ footer {
 }
 
 @media (max-width: 760px) {
+  .project-table-wrap {
+    overflow: visible;
+  }
+
+  .project-table,
+  .project-table tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .project-table thead {
+    display: none;
+  }
+
+  .project-table tbody {
+    display: grid;
+    gap: 8px;
+  }
+
+  .project-table tr:not(.empty-state) {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "date date"
+      "grade route"
+      "gym gym"
+      "environment style";
+    gap: 8px 10px;
+    padding: 10px 12px;
+    line-height: 1.35;
+    background: #fff;
+    border: 1px solid #dce1dc;
+    border-radius: 8px;
+  }
+
+  .project-table td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    border: 0;
+  }
+
+  .project-started { grid-area: date; }
+  .project-grade { grid-area: grade; }
+  .project-route { grid-area: route; }
+  .project-gym { grid-area: gym; }
+  .project-environment { grid-area: environment; }
+  .project-style { grid-area: style; }
+
+  .project-started {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding-right: 60px;
+    color: #52616a;
+    font-size: .9rem;
+  }
+
+  .project-grade {
+    align-self: center;
+    color: #174d49;
+    font-size: 1.15rem;
+    font-weight: 750;
+  }
+
+  .project-route {
+    align-self: center;
+    font-size: 1rem;
+    font-weight: 700;
+  }
+
+  .project-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .project-actions::before {
+    content: none;
+  }
+
+  .project-actions button {
+    min-width: 0;
+    min-height: 44px;
+    margin: 0;
+    padding: 6px 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .project-actions .promote-project {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .project-actions .edit-project {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+  }
+
+  .project-actions .abandon-project {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .project-actions .delete-project {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .project-table tr.empty-state {
+    display: block;
+  }
+
+  .project-table tr.empty-state td {
+    padding: 10px 0;
+  }
+
   .table-wrap {
     overflow: visible;
   }
@@ -572,9 +703,9 @@ footer {
       "date date actions"
       "grade route route"
       "gym gym gym"
-      "type style environment"
+      "environment type style"
       "score score valid";
-    gap: 6px 10px;
+    gap: 8px 10px;
     padding: 10px 12px;
     line-height: 1.35;
     background: #fff;
@@ -598,11 +729,14 @@ footer {
   }
 
   .send-actions {
+    display: flex;
+    align-items: center;
     grid-area: actions;
     justify-self: end;
   }
 
   .send-actions button {
+    min-height: 44px;
     padding: 6px 12px;
   }
 
@@ -627,25 +761,24 @@ footer {
     font-weight: 700;
   }
 
-  .send-gym {
-    grid-area: gym;
-    margin-top: -4px;
-    color: #52616a;
-  }
+  .send-gym { grid-area: gym; }
 
   .send-environment { grid-area: environment; }
   .send-style { grid-area: style; }
   .send-score { grid-area: score; }
   .send-valid { grid-area: valid; }
 
+  .send-gym::before,
   .send-type::before,
   .send-environment::before,
   .send-style::before,
   .send-score::before,
-  .send-valid::before {
-    display: inline;
+  .send-valid::before,
+  .project-gym::before,
+  .project-environment::before,
+  .project-style::before {
+    display: block;
     content: attr(data-label);
-    margin-right: 4px;
     color: #647078;
     font-size: .65rem;
     font-weight: 650;
@@ -653,7 +786,10 @@ footer {
     text-transform: uppercase;
   }
 
-  .send-environment::before { content: "Env"; }
+  .send-gym,
+  .project-gym {
+    color: #52616a;
+  }
 
   .table-wrap tr.empty-state {
     display: block;
