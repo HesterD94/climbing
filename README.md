@@ -185,3 +185,17 @@ that backfill.
 If the SQL data table is already set up, run this once to enable deletes for signed-in users:
 
   grant delete on table public.sends to authenticated;
+
+## Troubleshooting
+
+- **“Setup needed” message:** check that the repository Actions secrets are
+  named `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then rerun the Pages
+  workflow.
+- **Page not found:** check that Pages is configured to use GitHub Actions and
+  that the deployment completed for the correct repository.
+- **Admin sign-in or redirect trouble:** confirm the user exists in Supabase
+  and that the dashboard URL is in Supabase URL Configuration.
+- **Database permission error:** confirm the schema and any required migration
+  ran successfully in the Supabase SQL Editor.
+- **CSV import rejected:** use the provided template, keep the exact headers,
+  and use ISO dates (`YYYY-MM-DD`).
