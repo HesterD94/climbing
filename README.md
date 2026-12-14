@@ -183,6 +183,11 @@ from their start dates. The migration tracks whether this initial backfill has
 run, so rerunning the script to update its functions will not repeat or reset
 that backfill.
 
+If adding a send fails with a `sends_grade_check` error, run
+`supabase-grade-migration.sql` once. It updates the existing sends constraint
+to match the dashboard's supported grades (5a through 9c+) and stops if
+existing sends contain unsupported grade values.
+
 If the SQL data table is already set up, run this once to enable deletes for signed-in users:
 
   grant delete on table public.sends to authenticated;
