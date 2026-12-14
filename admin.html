@@ -131,13 +131,15 @@
         <div class="section-heading">
           <div>
             <h2>Send log</h2>
-            <p>Ascent types:
-              <ul>
-                <li>Redpoint (RP) uses the base grade score;</li>
-                <li>Flash (FL) adds 10;</li>
-                <li>On-sight (OS) adds 15 points</li>
-              </ul>
+            <p>
+              Add a send with the form or import it as CSV. French grades range
+              from <code>5a</code> to <code>9c+</code>.
             </p>
+            <ul>
+              <li>Ascent type: redpoint (RP) adds 0, flash (FL) adds 5, and on-sight (OS) adds 10 points.</li>
+              <li>Style: lead (LD) adds 5 points; top-rope (TR) adds no style bonus.</li>
+              <li>Combined ascent and style bonuses max out at 15 points.</li>
+            </ul>
           </div>
 
           <div class="button-row">
@@ -151,19 +153,20 @@
 
         <!-- Provide the accepted columns and format for CSV imports. -->
         <p class="import-help"><a href="sends-template.csv" download>Download CSV template</a></p>
-        <p class="import-help">
-          CSV columns:
+        <div class="import-help">
+          <p>CSV columns:</p>
           <ul>
-            <li><code>gym_crag</code>, <code>sent_on</code>,
-          <code>route</code>, <code>grade</code>, <code>ascent_type</code>,
-          <code>style</code>, <code>environment</code>.</li>
-          <li><code>environment</code>: <code>indoor</code> for gym routes or <code>outdoor</code> for natural rock.</li>
-          <li>
-            Delimiter: ",".
-          </li>
-          <li>Date format: YYYY-MM-DD</li>
+            <li><code>gym_crag</code>, <code>sent_on</code>, <code>route</code>,
+              <code>grade</code>, <code>ascent_type</code>, <code>style</code>,
+              and <code>environment</code>.</li>
+            <li>Use <code>YYYY-MM-DD</code> dates, grades from <code>5a</code>
+              to <code>9c+</code>, <code>RP</code>/<code>FL</code>/<code>OS</code>
+              ascent types, and <code>TR</code>/<code>LD</code> styles.</li>
+            <li>Use <code>indoor</code> for gym routes or <code>outdoor</code>
+              for natural rock.</li>
+            <li>Use a comma (<code>,</code>) as the delimiter.</li>
           </ul>
-        </p>
+        </div>
 
         <!-- app.js populates filter controls and handles resetting them. -->
         <div class="filters">

@@ -420,8 +420,30 @@ dialog form { padding: 24px; }
   font-size: 1rem;
 }
 
+.about-dialog section + section {
+  margin-top: 20px;
+  padding-top: 12px;
+  border-top: 1px solid #dce1dc;
+}
+
+.about-dialog h4 {
+  margin: 16px 0 4px;
+  color: #172b3a;
+  font-size: .92rem;
+}
+
 .about-dialog p {
   margin: 8px 0;
+}
+
+.about-dialog ul {
+  margin: 8px 0 12px;
+  padding-left: 24px;
+}
+
+.about-dialog li {
+  margin: 4px 0;
+  color: #52616a;
 }
 
 .icon {

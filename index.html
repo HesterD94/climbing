@@ -228,68 +228,78 @@
       </div>
 
       <section>
-        <h3>What this dashboard shows</h3>
+        <h3>Dashboard overview</h3>
         <p>
-          This dashboard helps climbers log sends and track progression over
-          time, with a focus on performance in harder grades. It uses Supabase
-          for database storage and authentication, with HTML, CSS, and
-          JavaScript for the front end.
+          Log your climbs and follow your progression over time, with a focus
+          on performance in harder grades. Your data is stored in
+          <strong>Supabase</strong>; the dashboard is built with HTML, CSS, and
+          JavaScript.
+        </p>
+
+        <h4>Dashboard features</h4>
+        <p>
+          <strong>Summary tiles</strong> show sends from the last 180 days,
+          current level, average active-project grade, hardest recent send,
+          yearly-goal progress, and lifetime sends graded 7a or harder.
+        </p>
+        <ul>
+          <li><strong>Progression chart:</strong> compares send scores with the average grade of active projects.</li>
+          <li><strong>Valid-sends chart:</strong> shows currently valid sends by grade.</li>
+          <li><strong>Search and filters:</strong> help you explore climbs in the send log.</li>
+          <li><strong>Grade pyramid:</strong> follows the current search and filters. Active projects appear as grey, crosshatched segments alongside sends; selecting a year shows sends only.</li>
+        </ul>
+
+        <h4>Projects</h4>
+        <p>
+          The project log lists active routes being working on. Projects are
+          <strong>separate from sends</strong> and do not affect your send-based
+          score.
         </p>
         <p>
-          The dashboard includes summary tiles, charts, and a searchable send
-          log.
-
-          The summary tiles show sends from the last 180 days, your current
-          level, average active-project grade, hardest recent send, progress
-          toward the yearly goal, and lifetime sends graded 7a or harder.
-
-          The progression chart compares send scores with the average grade of
-          active projects. The other chart shows currently valid sends by grade.
-
-          Use the send-log search and filters to explore logged climbs; the grade
-          pyramid above the log updates to match. Active projects appear as grey
-          crosshatched segments in the same bars as sends.
-          Selecting a year shows sends only in the pyramid.
-        </p>
-        <p>
-          The project log lists active routes being worked on. Projects are
-          separate from sends and do not affect the send-based score.
-        </p>
-        <p>
-          View the
-          <a href="https://github.com/LJGroot/climbing-dashboard" target="_blank" rel="noopener noreferrer">original GitHub repository for the full README file.</a>.
+          For setup, data, and feature details, see the
+          <a href="https://github.com/LJGroot/climbing-dashboard" target="_blank" rel="noopener noreferrer">full README in the original GitHub repository</a>.
         </p>
       </section>
 
       <section>
         <h3>How scoring works</h3>
         <p>
-          French grades from 5a to 9c+ are ordered in six steps per number
-          grade. The base score starts at 500 for 5a and increases by
-          100 ÷ 6 (about 16.67) per step. Ascent type adds a bonus: RP +0,
-          flash (FL) +5, and on-sight (OS) +10. Leading (LD) adds a further
-          5 points; top-rope (TR) adds none. The combined bonuses max out at
-          15, less than one grade step. For example, a 7b TR is about 733.3
-          for RP, 738.3 for FL, or 743.3 for OS. Leading adds 5 points to
-          each of those scores.
+          French grades from <strong>5a to 9c+</strong> are ordered in six
+          steps per number grade. The base score starts at <strong>500 for
+          5a</strong> and rises by <strong>100 ÷ 6 (about 16.67)</strong> per
+          step.
+        </p>
+        <h4>Bonuses</h4>
+        <ul>
+          <li><strong>Ascent type:</strong> redpoint (RP) +0, flash (FL) +5, on-sight (OS) +10.</li>
+          <li><strong>Climbing style:</strong> lead (LD) adds 5 points; top-rope (TR) adds none.</li>
+          <li><strong>Maximum bonus:</strong> 15 points, which is less than one grade step.</li>
+        </ul>
+        <p>
+          <em>Example:</em> a 7b TR scores about 733.3 for RP, 738.3 for FL,
+          or 743.3 for OS. Leading adds 5 points to each score.
+        </p>
+
+        <h4>Current level and progression</h4>
+        <p>
+          Your <strong>current level</strong> is the average score of your 10
+          highest-scoring valid sends. If you have fewer than 10, empty places
+          count as <strong>5a (500)</strong> to penalize inactivity. The
+          progression chart also shows the five highest-scoring valid FL and OS
+          sends, using the same baseline for empty places.
+        </p>
+        <h4>Project grades and history</h4>
+        <p>
+          <strong>Average projecting grade</strong> is the arithmetic mean of
+          the base scores for active project grades. It has no ascent-type or
+          lead-style bonus and does not affect your send-based current level.
         </p>
         <p>
-          Your current level is the average score of the 10 highest-scoring
-          valid sends. If there are fewer than 10, remaining places count as
-          5a (500) to penalize inactivity. The progression chart also shows the five highest-scoring
-          valid FL and OS sends, using the same baseline for empty places.
-        </p>
-        <p>
-          Average projecting grade is the arithmetic mean of the base scores
-          for active project grades. It has no ascent-type or lead-style bonus
-          and does not affect your send-based current level.
-        </p>
-        <p>
-          The progression chart's project line is based on dated snapshots of
-          active projects. Existing active projects are backfilled from their
-          recorded start dates using their current grades; previously abandoned
-          or promoted projects are excluded. Later grade edits apply
-          retroactively from the project's start date.
+          The progression chart's project line uses dated snapshots of active
+          projects. Existing active projects are backfilled from their recorded
+          start dates using their current grades; previously abandoned or
+          promoted projects are excluded. Later grade edits apply
+          <em>retroactively</em> from the project's start date.
         </p>
       </section>
     </dialog>
