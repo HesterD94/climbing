@@ -1508,6 +1508,10 @@ function renderTable() {
 
     if (!readOnly) {
       /* Attach the two admin-only data-entry controls. */
+      $("#send-log-info-button").onclick = () =>
+        $("#send-log-info-dialog").showModal();
+      $("#close-send-log-info-dialog").onclick = () =>
+        $("#send-log-info-dialog").close();
       $("#new-send").onclick = () => openDialog();
       $("#new-project").onclick = openProjectDialog;
       $("#edit-goal").onclick = openGoalDialog;
